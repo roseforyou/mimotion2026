@@ -27,36 +27,16 @@ def get_int_value_default(_config: dict, _key, default):
     return int(_config.get(_key))
 
 
-# 分时段累计步数（北京时间）。每次写入的是“截至当前应有的当日总步数”，同一天内只增不减
-# 8:00-10:00 累计 2000-3000；11:00-13:00 再加 500-1000；17:00-19:00 再加 1000-3000；全天 3500-7000
-# 每天三段的目标量由“日期+账号”决定，同一天多次执行结果一致
-# 2026-12-30 起生效，此前沿用原逻辑；生效后 CONFIG 中的 MIN_STEP / MAX_STEP 不再参与计算
+# 获取当前时间对应的最大和最小步数
 def get_min_max_by_time(hour=None, minute=None):
     if hour is None:
         hour = time_bj.hour
     if minute is None:
         minute = time_bj.minute
-    if time_bj.strftime('%Y%m%d') < '20261230':
-        time_rate = min((hour * 60 + minute) / (22 * 60), 1)
-        min_step = get_int_value_default(config, 'MIN_STEP', 18000)
-        max_step = get_int_value_default(config, 'MAX_STEP', 25000)
-        return int(time_rate * min_step), int(time_rate * max_step)
-    rnd = random.Random(time_bj.strftime('%Y%m%d') + str(config.get('USER', '')))
-    morning = rnd.randint(2000, 3000)
-    noon = rnd.randint(500, 1000)
-    evening = rnd.randint(1000, 3000)
-    now = hour * 60 + minute
-
-    def part(total, start, end):
-        if now <= start:
-            return 0
-        if now >= end:
-            return total
-        return int(total * (now - start) / (end - start))
-
-    step = part(morning, 8 * 60, 10 * 60) + part(noon, 11 * 60, 13 * 60) + part(evening, 17 * 60, 19 * 60)
-    step = max(step, 1)
-    return step, step
+    time_rate = min((hour * 60 + minute) / (22 * 60), 1)
+    min_step = get_int_value_default(config, 'MIN_STEP', 18000)
+    max_step = get_int_value_default(config, 'MAX_STEP', 25000)
+    return int(time_rate * min_step), int(time_rate * max_step)
 
 
 # 虚拟ip地址
